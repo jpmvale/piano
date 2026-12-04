@@ -5,6 +5,9 @@ transkun==2.0.1
 # O extra `deno` traz o interpretador de JavaScript que ele exige para o YouTube.
 yt-dlp[default,deno]>=2026.8.19
 fastapi==0.143.0
+# Dependência do próprio FastAPI (>=1.44), fixada aqui: a 1.46.0 (04/12/2026) mudou a assinatura
+# de `_logs.get_logger`, que o FastAPI 0.143 chama a cada requisição — toda rota virava 500.
+opentelemetry-api==1.45.3
 uvicorn==0.54.0
 python-multipart==0.0.32
 # Senhas das contas (argon2id, como no Property Scout).
