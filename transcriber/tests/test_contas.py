@@ -17,12 +17,10 @@ def cliente() -> TestClient:
 
 
 class TesteContas(unittest.TestCase):
-    def test_sem_login_nada_abre(self):
+    def test_sem_login_o_app_abre(self):
         c = cliente()
         self.assertEqual(c.get('/api/auth/eu').status_code, 401)
-        self.assertEqual(c.get('/api/musicas').status_code, 401)
-        self.assertEqual(c.post('/api/enviar', files={'arquivo': ('a.mp3', io.BytesIO(b'x'))}).status_code, 401)
-        self.assertEqual(c.post('/api/importar', json={'link': 'https://youtu.be/dQw4w9WgXcQ'}).status_code, 401)
+        self.assertEqual(c.get('/api/musicas').status_code, 200)
         self.assertEqual(c.get('/api/health').status_code, 200)
 
     def test_convite(self):
@@ -124,6 +122,19 @@ class TesteMusicas(unittest.TestCase):
         self.assertEqual(self.dono.patch(f'/api/musicas/{m["id"]}', json={'titulo': 'x'}).status_code, 403)
         self.assertEqual(self.dono.delete(f'/api/musicas/{m["id"]}').status_code, 200)
         self.assertEqual(self.dono.get(f'/api/musicas/{m["id"]}/midi').status_code, 404)
+
+    def test_visitante_envia_mas_nao_apaga_nem_renomeia(self):
+        visitante = cliente()
+        m = self.enviar(visitante)
+        self.assertIsNone(m['dono'])
+        self.assertFalse(m['minha'] or m['pode_apagar'] or m['pode_renomear'])
+        self.assertEqual(visitante.get(f'/api/musicas/{m["id"]}/midi').content, MIDI)
+        for x in visitante.get('/api/musicas').json():
+            self.assertFalse(x['pode_apagar'] or x['pode_renomear'])
+        self.assertEqual(visitante.delete(f'/api/musicas/{m["id"]}').status_code, 401)
+        self.assertEqual(visitante.patch(f'/api/musicas/{m["id"]}', json={'titulo': 'x'}).status_code, 401)
+        # O admin com sessão ainda cuida da lista
+        self.assertEqual(self.admin.delete(f'/api/musicas/{m["id"]}').status_code, 200)
 
     def test_admin_renomeia_e_apaga_qualquer_uma(self):
         m = self.enviar(self.dono)

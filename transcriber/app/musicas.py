@@ -1,9 +1,11 @@
 """Músicas salvas no servidor, cada uma com dono (quem enviou) ou sem dono (as da casa).
 
 Quem pode o quê:
-- ver e tocar: qualquer pessoa com conta;
+- ver, tocar e enviar: qualquer pessoa, sem conta (o que um visitante envia fica sem dono);
 - renomear: só ADMIN;
 - apagar: ADMIN, ou o dono da música.
+O site não mostra mais a tela de entrada, então renomear e apagar só aparecem para quem ainda
+tem uma sessão válida; para o visitante essas ações não existem.
 
 Origens:
 - `casa`: as músicas escritas à mão em src/songs.ts. As notas ficam no próprio jogo; aqui só
@@ -27,7 +29,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from .contas import DADOS, Usuario, banco, exigir_usuario
+from .contas import DADOS, Usuario, banco, exigir_usuario, usuario_ou_visitante
 
 PASTA_MUSICAS = os.path.join(DADOS, 'musicas')
 PASTA_MIDI = os.path.join(DADOS, 'midi')
@@ -115,8 +117,10 @@ def _inserir_audio(con: sqlite3.Connection, dono_id: int | None, trabalho_id: st
     return mid
 
 
-def guardar_transcricao(donos: set[int], trabalho_id: str) -> None:
-    """Chamado quando uma importação fica pronta: uma música para cada pessoa que pediu."""
+def guardar_transcricao(donos: set[int | None], trabalho_id: str) -> None:
+    """Chamado quando uma importação fica pronta: uma música para cada pessoa que pediu.
+
+    `None` é o visitante sem conta: a música entra sem dono, uma só para todos."""
     if not donos:
         return
     try:
@@ -127,14 +131,14 @@ def guardar_transcricao(donos: set[int], trabalho_id: str) -> None:
     with banco() as con:
         for dono in donos:
             # A conta pode ter sido apagada enquanto a música estava na fila.
-            if con.execute('SELECT 1 FROM usuarios WHERE id = ?', (dono,)).fetchone():
+            if dono is None or con.execute('SELECT 1 FROM usuarios WHERE id = ?', (dono,)).fetchone():
                 _inserir_audio(con, dono, trabalho_id, info.get('titulo') or 'Áudio enviado',
                                int(info.get('notas') or 0), float(info.get('duracao') or 0))
 
 
-def musica_da_importacao(dono_id: int, trabalho_id: str) -> str | None:
+def musica_da_importacao(dono_id: int | None, trabalho_id: str) -> str | None:
     with banco() as con:
-        linha = con.execute('SELECT id FROM musicas WHERE arquivo = ? AND dono_id = ?',
+        linha = con.execute('SELECT id FROM musicas WHERE arquivo = ? AND dono_id IS ?',
                             (f'midi/{trabalho_id}.mid', dono_id)).fetchone()
     return linha['id'] if linha else None
 
@@ -171,14 +175,14 @@ def _buscar(con: sqlite3.Connection, mid: str) -> sqlite3.Row:
 
 
 @router.get('')
-def listar(u: Usuario = Depends(exigir_usuario)) -> list[dict]:
+def listar(u: Usuario = Depends(usuario_ou_visitante)) -> list[dict]:
     with banco() as con:
         linhas = con.execute(_SELECT + 'ORDER BY m.criada_em').fetchall()
     return [_json(linha, u) for linha in linhas]
 
 
 @router.get('/{mid}/midi')
-def baixar(mid: str, u: Usuario = Depends(exigir_usuario)) -> FileResponse:
+def baixar(mid: str, u: Usuario = Depends(usuario_ou_visitante)) -> FileResponse:
     with banco() as con:
         linha = _buscar(con, mid)
     if not linha['arquivo']:
@@ -191,7 +195,7 @@ def baixar(mid: str, u: Usuario = Depends(exigir_usuario)) -> FileResponse:
 
 @router.post('/midi')
 def enviar_midi(arquivo: UploadFile = File(...), titulo: str = Form(''), notas: int = Form(...),
-                duracao: float = Form(...), u: Usuario = Depends(exigir_usuario)) -> dict:
+                duracao: float = Form(...), u: Usuario = Depends(usuario_ou_visitante)) -> dict:
     """Arquivo .mid da pessoa. O jogo já leu o arquivo para tocar, e manda junto a contagem de notas."""
     dados = arquivo.file.read(MAX_MIDI + 1)
     if len(dados) > MAX_MIDI:

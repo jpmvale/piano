@@ -13,7 +13,10 @@ Os MIDI prontos ficam no volume `/data/midi`, então importar o mesmo vídeo de 
 
 ## Contas e músicas
 
-O jogo pede login (mesmo desenho do Property Scout: senha com argon2id, sessão opaca em cookie
+O jogo é aberto: ver, tocar e importar músicas não pedem conta, e o que um visitante importa
+fica sem dono. As contas continuam no código só para o admin: quem ainda tem sessão válida
+renomeia e apaga músicas; a interface não mostra mais a tela de entrada. Desenho das contas
+(o mesmo do Property Scout: senha com argon2id, sessão opaca em cookie
 httpOnly com só o hash no banco, validade de 30 dias renovada a cada uso, freio de tentativas
 por e-mail e por IP). Contas e músicas ficam em `/data/piano.db` (SQLite), no mesmo volume.
 
@@ -24,8 +27,8 @@ por e-mail e por IP). Contas e músicas ficam em `/data/piano.db` (SQLite), no m
 
 Rotas: `POST /api/auth/cadastro`, `POST /api/auth/entrar`, `POST /api/auth/sair`, `GET /api/auth/eu`;
 `GET /api/musicas`, `GET /api/musicas/<id>/midi`, `POST /api/musicas/midi`, `PATCH /api/musicas/<id>`
-(só admin renomeia), `DELETE /api/musicas/<id>` (admin, ou quem enviou a música). Toda rota fora
-`/api/health`, `/api/auth/*` e `/api/mac/*` (que usa o `MAC_TOKEN`) exige login.
+(só admin renomeia), `DELETE /api/musicas/<id>` (admin, ou quem enviou a música). Só renomear,
+apagar e `/api/auth/eu` exigem sessão; `/api/mac/*` usa o `MAC_TOKEN`.
 
 Cada música tem dono (quem enviou) ou é da casa (sem dono, só o admin mexe). Uma importação de
 áudio vira música de quem pediu quando fica pronta. Na primeira vez que a api sobe com o banco

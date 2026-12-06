@@ -115,7 +115,7 @@ def iniciar() -> None:
 # ---------------------------------------------------------------------------
 @dataclass
 class Usuario:
-    id: int
+    id: int | None  # None: visitante sem conta (o app é aberto)
     nome: str
     email: str
     papel: str
@@ -159,6 +159,14 @@ def usuario_da_sessao(req: Request) -> Usuario | None:
         # Validade renovada a cada uso: quem joga sempre não precisa entrar de novo.
         con.execute('UPDATE sessoes SET expira_em = ? WHERE token_hash = ?', (agora + SESSAO_S, linha['token_hash']))
     return Usuario(linha['id'], linha['nome'], linha['email'], linha['papel'])
+
+
+VISITANTE = Usuario(None, 'Visitante', '', 'USER')
+
+
+def usuario_ou_visitante(req: Request) -> Usuario:
+    """Dependência das rotas abertas: quem tem sessão (o admin) continua sendo reconhecido."""
+    return usuario_da_sessao(req) or VISITANTE
 
 
 def exigir_usuario(req: Request) -> Usuario:

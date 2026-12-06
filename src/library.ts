@@ -21,7 +21,7 @@ export interface Musica {
 }
 
 type Campo = 'dificuldade' | 'titulo' | 'dono' | 'duracao' | 'npm' | 'criada';
-type Filtro = 'todas' | 'casa' | 'minhas';
+type Filtro = 'todas' | 'casa' | 'importadas';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
@@ -114,7 +114,7 @@ export function initLibrary(opts: {
     const q = sem(busca.value.trim());
     const [lo, hi] = nivelSel.value ? nivelSel.value.split('-').map(Number) : [0, 10];
     const ms = musicas.filter(m =>
-      (filtro === 'todas' || (filtro === 'casa' ? m.origem === 'casa' : m.minha))
+      (filtro === 'todas' || (filtro === 'casa' ? m.origem === 'casa' : m.origem !== 'casa'))
       && m.dificuldade >= lo && m.dificuldade <= hi
       && (!q || sem(m.titulo).includes(q) || sem(m.dono?.nome ?? '').includes(q)));
     const [campo, dir] = ordemSel.value.split(':') as [Campo, 'asc' | 'desc'];
@@ -234,7 +234,7 @@ export function initLibrary(opts: {
     });
     vazio.hidden = ms.length > 0;
     vazio.textContent = musicas.length === 0 ? 'Nenhuma música ainda. Use o + para adicionar.'
-      : filtro === 'minhas' && !busca.value ? 'Você ainda não enviou músicas. Use o + para adicionar.'
+      : filtro === 'importadas' && !busca.value ? 'Ainda não há músicas importadas. Use o + para adicionar.'
       : 'Nenhuma música com esses filtros.';
   }
 

@@ -35,7 +35,7 @@ from yt_dlp.utils import DownloadError
 from . import contas, musicas, youtube
 from .comum import ErroParaPessoa, conferir_limite, duracao, explicar_download, iniciar_transcricao, \
     resultado_transcricao
-from .contas import Usuario, exigir_usuario
+from .contas import Usuario, usuario_ou_visitante
 
 DADOS = os.environ.get('DADOS', '/data')
 PASTA_MIDI = os.path.join(DADOS, 'midi')
@@ -82,7 +82,7 @@ class Trabalho:
         self.estimativa = 0.0
         self.erro = ''
         self.atualizado = time.time()
-        self.donos: set[int] = set()  # quem pediu: cada um ganha a música quando ficar pronta
+        self.donos: set[int | None] = set()  # quem pediu: cada um ganha a música quando ficar pronta
 
     def json(self) -> dict:
         d = {'id': self.id, 'estado': self.estado, 'titulo': self.titulo, 'duracao': self.duracao}
@@ -252,7 +252,7 @@ def _resposta(t: Trabalho, u: Usuario) -> dict:
 
 
 @app.post('/api/importar')
-def importar(p: Pedido, u: Usuario = Depends(exigir_usuario)) -> dict:
+def importar(p: Pedido, u: Usuario = Depends(usuario_ou_visitante)) -> dict:
     video_id = youtube.id_do_video(p.link)
     if not video_id:
         raise HTTPException(400, 'Esse não parece um link de vídeo do YouTube.')
@@ -269,7 +269,7 @@ def importar(p: Pedido, u: Usuario = Depends(exigir_usuario)) -> dict:
 
 
 @app.post('/api/enviar')
-def enviar(arquivo: UploadFile = File(...), u: Usuario = Depends(exigir_usuario)) -> dict:
+def enviar(arquivo: UploadFile = File(...), u: Usuario = Depends(usuario_ou_visitante)) -> dict:
     """Recebe um arquivo de áudio (mp3, m4a, wav…) e põe na mesma fila do YouTube."""
     limite = MAX_MB_ENVIO * 1024 * 1024
     fd, caminho = tempfile.mkstemp(dir=PASTA_ENVIOS)
@@ -306,7 +306,7 @@ def enviar(arquivo: UploadFile = File(...), u: Usuario = Depends(exigir_usuario)
 
 
 @app.get('/api/importar/{video_id}')
-def situacao(video_id: str, u: Usuario = Depends(exigir_usuario)) -> dict:
+def situacao(video_id: str, u: Usuario = Depends(usuario_ou_visitante)) -> dict:
     if not youtube.id_valido(video_id):
         raise HTTPException(404, 'Importação não encontrada.')
     with trava:
@@ -317,7 +317,7 @@ def situacao(video_id: str, u: Usuario = Depends(exigir_usuario)) -> dict:
 
 
 @app.get('/api/importar/{video_id}/midi')
-def baixar_midi(video_id: str, u: Usuario = Depends(exigir_usuario)) -> FileResponse:
+def baixar_midi(video_id: str, u: Usuario = Depends(usuario_ou_visitante)) -> FileResponse:
     if not youtube.id_valido(video_id):
         raise HTTPException(404)
     midi, _ = _arquivos(video_id)
