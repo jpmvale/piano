@@ -61,6 +61,12 @@ class TesteMac(unittest.TestCase):
         r = outro.post('/api/enviar', files={'arquivo': ('outro nome.mp3', io.BytesIO(b'audio de mentira 1'))})
         self.assertEqual(r.json()['estado'], 'pronto')
         self.assertNotIn(r.json()['musica'], (None, mid))
+        # Visitante sem conta também recebe na hora, numa música sem dono (uma só para todos)
+        for _ in range(2):
+            r = TestClient(main.app).post('/api/enviar', files={'arquivo': ('v.mp3', io.BytesIO(b'audio de mentira 1'))})
+            self.assertEqual(r.json()['estado'], 'pronto')
+        livre = next(m for m in TestClient(main.app).get('/api/musicas').json() if m['id'] == r.json()['musica'])
+        self.assertEqual((livre['dono'], livre['minha']), (None, False))
         # Depois de pronto, a música não é mais do Mac
         self.assertEqual(self.c.post(f'/api/mac/{tid}/estado', headers=AUTH,
                                      json={'estado': 'transcrevendo'}).status_code, 409)

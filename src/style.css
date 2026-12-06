@@ -72,12 +72,6 @@ header {
 /* Botão + com o menu MIDI / MP3 */
 .add { position: relative; }
 #songsBtn { height: 40px; border-radius: 12px; }
-.avatar {
-  width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--fg);
-  font-family: var(--font-display); font-weight: 800; font-size: 18px; border-color: var(--line-strong);
-}
-.menu-head { display: grid; gap: 2px; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-.menu-head span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .tag {
   justify-self: start; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
   font-size: 11px !important; font-weight: 700; color: var(--focus) !important; border: 1px solid rgba(255, 209, 102, 0.5);
@@ -230,27 +224,11 @@ dialog::backdrop { background: rgba(5, 6, 10, 0.7); }
 .pick { justify-self: start; height: 44px; gap: 8px; cursor: pointer; }
 .pick.disabled { opacity: 0.5; pointer-events: none; }
 
-/* Tela de entrada */
-#authScreen {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: rgba(5, 6, 10, 0.82); backdrop-filter: blur(6px);
-}
-body.locked header, body.locked .controls { visibility: hidden; }
-.auth-card {
-  width: min(400px, 100%); display: grid; gap: 14px; padding: 24px; border-radius: 16px;
-  background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-}
-.auth-card h2 { font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; margin: 0; }
-.auth-card h2 span { color: var(--right); }
-#authTabs { display: grid; grid-template-columns: 1fr 1fr; }
-#authTabs button { justify-content: center; }
-#authTabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
 .campo { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .campo input, .lib-tools input, .renomear input {
   height: 40px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 15px;
   background: var(--bg); color: var(--fg); border: 1px solid var(--line-strong);
 }
-.auth-card .btn.primary { height: 44px; font-size: 15px; }
 
 /* Tela de músicas: ocupa a janela inteira, com a lista em colunas ordenáveis */
 dialog.lib {

@@ -6,8 +6,7 @@ import { LEAD, Player, type Mode } from './player';
 import { Renderer, NAMES, type NameStyle, type Pressed } from './renderer';
 import { BUILTIN_SONGS, type Song } from './songs';
 import { initAudioImport } from './audioImport';
-import { api, quandoPerderSessao } from './api';
-import { pedirEntrada, sair, usuarioAtual, type Usuario } from './auth';
+import { api } from './api';
 import { initLibrary, type Musica } from './library';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -142,7 +141,7 @@ const openAudio = initAudioImport(async (id, open) => {
   if (m && open) void play(m);
 });
 
-// ---------- Menus do topo: + (MIDI ou MP3) e conta ----------
+// ---------- Menu do topo: + (MIDI ou MP3) ----------
 function menu(wrap: HTMLElement) {
   const btn = wrap.querySelector<HTMLElement>('.btn')!, box = wrap.querySelector<HTMLElement>('.menu')!;
   const set = (open: boolean) => {
@@ -167,46 +166,17 @@ function menu(wrap: HTMLElement) {
   box.addEventListener('click', e => { if ((e.target as HTMLElement).closest('.menu-item')) set(false); });
 }
 menu($('addWrap'));
-menu($('userWrap'));
 $('addAudio').onclick = () => openAudio();
 
-// ---------- Conta ----------
-function showUser(u: Usuario) {
-  $('userBtn').textContent = u.nome.trim().charAt(0).toUpperCase() || '?';
-  $('userBtn').title = `${u.nome} (${u.email})`;
-  $('userName').textContent = u.nome;
-  $('userEmail').textContent = u.email;
-  $('userAdmin').hidden = u.papel !== 'ADMIN';
+// ---------- Início: carrega as músicas e volta à última tocada ----------
+async function iniciar() {
+  const ms = await library.atualizar();
+  let ultima: string | null = null;
+  try { ultima = localStorage.getItem('pc-ultima'); } catch { /* sem armazenamento */ }
+  const m = ms.find(x => x.id === ultima);
+  if (m) await play(m);
+  else library.abrir(); // primeira visita: começa escolhendo a música
 }
-
-let entrando: Promise<void> | null = null;
-/** Pede login (se preciso) e carrega as músicas da conta. */
-function entrar(): Promise<void> {
-  entrando ??= (async () => {
-    stop();
-    const u = (await usuarioAtual()) ?? (await pedirEntrada());
-    showUser(u);
-    cache.clear();
-    const ms = await library.atualizar();
-    let ultima: string | null = null;
-    try { ultima = localStorage.getItem('pc-ultima'); } catch { /* sem armazenamento */ }
-    const m = ms.find(x => x.id === ultima);
-    if (m) await play(m);
-    else library.abrir(); // primeira visita: começa escolhendo a música
-  })().finally(() => { entrando = null; });
-  return entrando;
-}
-quandoPerderSessao(() => {
-  if (!entrando) {
-    document.querySelectorAll('dialog[open]').forEach(d => (d as HTMLDialogElement).close());
-    void entrar();
-  }
-});
-$('logoutBtn').onclick = async () => {
-  await sair();
-  try { localStorage.removeItem('pc-ultima'); } catch { /* sem armazenamento */ }
-  void entrar();
-};
 
 // Teclas do computador começam no Dó mais grave da parte que você toca
 function updatePcBase() {
@@ -499,4 +469,4 @@ setMode('listen');
 setSpeed(1);
 player.seek(-LEAD + 0.6); // primeiras notas já descendo, para a tela não abrir vazia
 requestAnimationFrame(frame);
-void entrar();
+void iniciar();
